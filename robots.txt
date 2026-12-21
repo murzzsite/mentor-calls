@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://murzzsite.github.io/mentor-calls/sitemap.xml
+Sitemap: https://zakaz.salesmentor.ru/sitemap.xml
