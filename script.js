@@ -270,6 +270,11 @@ const LEAD_ENDPOINT = 'https://lead-relay.leestygpt.workers.dev/lead/PPV9TUT355'
     const payload = {};
     new FormData(form).forEach((v, k) => { payload[k] = v; });
     if (payload._gotcha) return;
+    const attribution = new URLSearchParams(location.search);
+    for (const field of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+      const value = attribution.get(field);
+      if (value) payload[field] = value.slice(0, 100);
+    }
     const btn = $('button[type=submit]', form); btn.disabled = true;
     try {
       const r = await fetch(LEAD_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
