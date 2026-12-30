@@ -1,5 +1,27 @@
 const LEAD_ENDPOINT = 'https://lead-relay.leestygpt.workers.dev/lead/PPV9TUT355';
 
+// Add the label of the published link, never raw visitor parameters.
+function withChecklistSource(lead) {
+  if (typeof URLSearchParams !== 'function') return lead;
+  const params = new URLSearchParams(location.search);
+  const one = key => params.getAll(key).length === 1 ? params.get(key) : '';
+  if (one('utm_campaign') !== 'start27') return lead;
+  const labels = new Map([
+    ["max_1/channel", "MAX · Клуб директоров: бизнес, маркетинг и менеджмент"],
+    ["max_2/channel", "MAX · SalesValue / Коммерческий директор на удалёнке"],
+    ["max_3/channel", "MAX · B2B Маркетинг: от хаоса к системе"],
+    ["max_4/channel", "MAX · HR за работой"],
+    ["qr/offline", "QR-код"],
+    ["vk/post", "ВКонтакте"],
+    ["partner/referral", "Партнёр"],
+    ["maps/profile", "Карты"],
+    ["message/reply", "Личное сообщение"],
+    ["checklist/referral", "Памятка без метки площадки"]
+  ]);
+  const channel = labels.get(one('utm_source') + '/' + one('utm_medium'));
+  return channel ? { ...lead, 'Метка источника': channel } : lead;
+}
+
 (() => {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, r = document) => r.querySelector(s);
@@ -277,7 +299,7 @@ const LEAD_ENDPOINT = 'https://lead-relay.leestygpt.workers.dev/lead/PPV9TUT355'
     }
     const btn = $('button[type=submit]', form); btn.disabled = true;
     try {
-      const r = await fetch(LEAD_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const r = await fetch(LEAD_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(withChecklistSource(payload)) });
       if (!r.ok) throw new Error(r.status);
       form.reset(); note.textContent = 'Заявка отправлена. Мы свяжемся с вами в ближайшее время.';
     } catch (err) {
