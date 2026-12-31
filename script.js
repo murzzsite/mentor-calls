@@ -281,12 +281,33 @@ function withChecklistSource(lead) {
   const form = $('#leadForm'), note = $('#formNote');
   form?.addEventListener('submit', async e => {
     e.preventDefault();
+    {
+      const fields = e.currentTarget.elements;
+      if (fields._gotcha.value || e.currentTarget.querySelector('button[type="submit"]').disabled) return;
+      const feedback = document.getElementById('formNote');
+      const contactField = fields.phone;
+      const value = contactField.value.trim();
+      const digits = value.replace(/\D/g, '');
+      const phone = /^\+?[\d\s().–—-]+$/.test(value) && digits.length >= 8 && digits.length <= 15
+        && (!/^\+7/.test(value) || digits.length === 11);
+      const handle = /[\p{L}]/u.test(value) && value.length >= 3 && !/^(?:https?:\/\/)?t\.me\/?$/i.test(value);
+      if (!fields.name.value.trim()) {
+        feedback.textContent = 'Укажите, как к вам обращаться.';
+        fields.name.focus();
+        return;
+      }
+      if (!phone && !handle) {
+        feedback.textContent = 'Укажите полный номер телефона или ник в Telegram.';
+        contactField.focus();
+        return;
+      }
+    }
     note.textContent = '';
     const name = form.name.value.trim(), phone = form.phone.value.trim();
     $$('input', form).forEach(i => i.classList.remove('is-bad'));
     let bad = false;
     if (!name) { form.name.classList.add('is-bad'); bad = true; }
-    if (phone.length < 5) { form.phone.classList.add('is-bad'); bad = true; }
+    if (!phone) { form.phone.classList.add('is-bad'); bad = true; }
     if (!form.consent.checked) { note.textContent = 'Нужно согласие на обработку данных.'; bad = true; }
     if (bad) { if (!note.textContent) note.textContent = 'Заполните имя и телефон или Telegram.'; return; }
     const payload = {};
@@ -298,12 +319,30 @@ function withChecklistSource(lead) {
       if (value) payload[field] = value.slice(0, 100);
     }
     const btn = $('button[type=submit]', form); btn.disabled = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const r = await fetch(LEAD_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(withChecklistSource(payload)) });
+      const r = await fetch(LEAD_ENDPOINT, { signal: controller.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(withChecklistSource(payload)) });
       if (!r.ok) throw new Error(r.status);
       form.reset(); note.textContent = 'Заявка отправлена. Мы свяжемся с вами в ближайшее время.';
-    } catch (err) {
-      note.textContent = 'Не удалось отправить. Напишите в Telegram @vyacheslav2511 или позвоните +7 994 025-91-74.';
-    } finally { btn.disabled = false; }
+    } catch {
+      const feedback = document.getElementById('formNote');
+      feedback.textContent = 'Не удалось подтвердить отправку. ';
+      const link = document.createElement('a');
+      link.href = 'https://t.me/vyacheslav2511';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Написать в Telegram';
+      link.style.cssText = 'display:flex;align-items:center;width:fit-content;max-width:100%;min-height:44px;text-decoration:underline;text-underline-offset:3px';
+      feedback.append(link);
+      const phoneLink = document.createElement('a');
+      phoneLink.style.cssText = 'display:flex;align-items:center;width:fit-content;max-width:100%;min-height:44px;text-decoration:underline;text-underline-offset:3px';
+      phoneLink.href = 'tel:+79940259174';
+      phoneLink.textContent = 'Позвонить +7 994 025-91-74';
+      feedback.append(phoneLink);
+    } finally {
+      clearTimeout(timer);
+      btn.disabled = false;
+    }
   });
 })();
