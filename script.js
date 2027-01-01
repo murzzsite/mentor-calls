@@ -324,6 +324,8 @@ function withChecklistSource(lead) {
     try {
       const r = await fetch(LEAD_ENDPOINT, { signal: controller.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(withChecklistSource(payload)) });
       if (!r.ok) throw new Error(r.status);
+      const receipt = await r.json();
+      if (!receipt || receipt.ok !== true) throw new Error('No delivery confirmation');
       form.reset(); note.textContent = 'Заявка отправлена. Мы свяжемся с вами в ближайшее время.';
     } catch {
       const feedback = document.getElementById('formNote');
